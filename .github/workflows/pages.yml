@@ -23,20 +23,71 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Inspect compressed game source
+      - name: Apply mobile layout and complete inventory
         run: |
           python - <<'PY'
-          import base64, gzip, pathlib, re
-          data=''.join(pathlib.Path(f'payload/part{i}.txt').read_text().strip() for i in range(1,7))
-          try:
-              html=gzip.decompress(base64.b64decode(data)).decode('utf-8')
-          except Exception as e:
-              raise SystemExit(f'Game payload is damaged: {e}')
-          print('GAME_HTML_LENGTH', len(html))
-          for term in ['mobile-','joystick','keydown','pointerdown','touchstart','const inv','let inv','itemIcons','itemNames','function openInventory','function move','player.x']:
-              hits=[m.start() for m in re.finditer(re.escape(term), html, re.I)][:5]
-              print('TERM',term,'HITS',hits)
-              for pos in hits[:3]: print(html[max(0,pos-280):pos+700].replace('\\n',' '))
+          import base64, gzip, pathlib
+          payload=pathlib.Path('payload')
+          encoded=''.join((payload/f'part{i}.txt').read_text().strip() for i in range(1,7))
+          html=gzip.decompress(base64.b64decode(encoded)).decode('utf-8')
+          old='if(inv[k]>0)html+='
+          if old not in html:
+              raise SystemExit('Inventory rendering pattern not found; refusing to publish an incomplete patch')
+          html=html.replace(old,'html+=',1)
+          mobile_css='''
+          /* Mobile layout: touch controls, readable HUD and scrollable panels */
+          @media (max-width: 760px) {
+            html, body { width:100%; height:100%; min-height:100%; overflow:hidden; overscroll-behavior:none; }
+            canvas { touch-action:none; }
+            .topbar { top:8px; left:8px; right:8px; gap:6px; }
+            .brand { padding:7px 9px; gap:7px; border-radius:12px; }
+            .brandmark { width:29px; height:29px; }
+            .brand small, .hint { display:none !important; }
+            .leftinfo { max-width:min(48vw,230px); }
+            .rightinfo { top:64px; right:8px; transform:scale(.72); transform-origin:top right; }
+            .minimap { opacity:.82; }
+            .bottombar { left:8px; right:8px; bottom:8px; gap:5px; padding:6px; justify-content:space-around; }
+            .toolbtn { min-width:0; flex:1 1 0; padding:9px 4px; font-size:10px; gap:3px; }
+            .toolbtn small { display:none; }
+            .mobile-controls { display:flex !important; inset:auto 12px calc(74px + env(safe-area-inset-bottom)) 12px; }
+            .dpad { width:116px; height:116px; }
+            .dpad button { width:38px; height:38px; }
+            .mobile-actions { width:112px; height:112px; }
+            .mobile-actions button { width:47px; height:47px; }
+            .modal { width:calc(100vw - 22px) !important; max-width:560px; max-height:calc(100dvh - 24px); overflow-y:auto; box-sizing:border-box; padding:16px !important; }
+            .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+            .item { min-width:0; padding:9px; gap:7px; }
+            .item b, .item small { overflow-wrap:anywhere; }
+            button, .toolbtn { min-height:40px; }
+            .start { width:calc(100vw - 28px); max-width:520px; padding:20px; box-sizing:border-box; }
+          }
+          @media (max-width: 420px) {
+            .rightinfo { display:none; }
+            .leftinfo { max-width:58vw; }
+            .brand { max-width:58vw; }
+            .mobile-controls { inset-inline:8px; }
+            .dpad { transform:scale(.9); transform-origin:bottom left; }
+            .mobile-actions { transform:scale(.92); transform-origin:bottom right; }
+            .grid { grid-template-columns:1fr 1fr; }
+            .modalhead h2 { font-size:21px; }
+          }
+          @media (max-height: 520px) and (orientation: landscape) {
+            .mobile-controls { inset:auto 12px 58px 12px; transform:scale(.78); transform-origin:bottom; }
+            .rightinfo { display:none; }
+            .modal { max-height:calc(100dvh - 12px); }
+          }
+          '''
+          if 'Mobile layout: touch controls' not in html:
+              if '</style>' not in html: raise SystemExit('No style closing tag found')
+              html=html.replace('</style>',mobile_css+'</style>',1)
+          compressed=base64.b64encode(gzip.compress(html.encode('utf-8'),mtime=0)).decode('ascii')
+          chunks=[compressed[i:i+6000] for i in range(0,len(compressed),6000)]
+          if len(chunks)>6: raise SystemExit(f'Payload grew to {len(chunks)} chunks; update loader before deploy')
+          for i in range(1,7):
+              (payload/f'part{i}.txt').write_text(chunks[i-1] if i<=len(chunks) else '')
+          print('PATCHED_HTML_LENGTH',len(html),'PAYLOAD_CHUNKS',len(chunks))
+          print('INVENTORY_ZERO_ITEMS', 'if(inv[k]>0)' not in html)
+          print('MOBILE_MEDIA_QUERY', 'Mobile layout: touch controls' in html)
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
