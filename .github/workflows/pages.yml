@@ -361,6 +361,10 @@ jobs:
               if match:
                   pos=match.start()
                   print('SOURCE',term,html[max(0,pos-250):pos+1200].replace('\\n',' '))
+          print('FUNCTION_NAMES', re.findall(r'function\\s+([A-Za-z_$][\\w$]*)\\s*\\(', html))
+          for term in ['requestAnimationFrame','function loop','function update','function render','const render','let render','const loop','function draw','const draw','let draw','function dist','function terrain','function switchIsland','function startDive']:
+              pos=html.find(term)
+              if pos>=0: print('EXTRA',term,html[max(0,pos-180):pos+650].replace('\\n',' '))
           print('OBJECT_TYPE_COUNTS')
           for t in ['tree','rock','bush','berry','herb','fiber','crystal','pearl','shell','coral','wreck','temple','chest','ruin','workbench','campfire']:
               print(t, len(re.findall(r"type\\s*:\\s*['\\\"]"+t+r"['\\\"]",html,re.I)))
