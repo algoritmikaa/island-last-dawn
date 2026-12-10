@@ -361,7 +361,12 @@ jobs:
               if match:
                   pos=match.start()
                   print('SOURCE',term,html[max(0,pos-250):pos+1200].replace('\\n',' '))
-          print('FUNCTION_NAMES', re.findall(r'function\\s+([A-Za-z_$][\\w$]*)\\s*\\(', html))
+          names=[]
+          for part in html.split('function ')[1:]: names.append(part.split('(')[0].strip().split(' ')[0])
+          print('FUNCTION_NAMES', names[:120])
+          for term in ['requestAnimationFrame(','function loop','function update','function render','const render','let render','const loop','function draw','const draw','let draw','function dist','function terrain','function switchIsland','function startDive']:
+              pos=html.find(term)
+              if pos>=0: print('EXTRA',term,html[max(0,pos-180):pos+650].replace('\\n',' '))
           for term in ['requestAnimationFrame','function loop','function update','function render','const render','let render','const loop','function draw','const draw','let draw','function dist','function terrain','function switchIsland','function startDive']:
               pos=html.find(term)
               if pos>=0: print('EXTRA',term,html[max(0,pos-180):pos+650].replace('\\n',' '))
