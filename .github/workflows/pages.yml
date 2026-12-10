@@ -33,10 +33,10 @@ jobs:
           except Exception as e:
               raise SystemExit(f'Game payload is damaged: {e}')
           print('GAME_HTML_LENGTH', len(html))
-          for term in ['Рюкзак','Количество','inventory','items','filter(','@media','touch-action']:
+          for term in ['mobile-','joystick','keydown','pointerdown','touchstart','const inv','let inv','itemIcons','itemNames','function openInventory','function move','player.x']:
               hits=[m.start() for m in re.finditer(re.escape(term), html, re.I)][:5]
               print('TERM',term,'HITS',hits)
-              for pos in hits[:2]: print(html[max(0,pos-220):pos+420].replace('\\n',' '))
+              for pos in hits[:3]: print(html[max(0,pos-280):pos+700].replace('\\n',' '))
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
