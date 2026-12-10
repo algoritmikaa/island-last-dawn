@@ -177,6 +177,10 @@ jobs:
               card.dataset.routeKey=key;
               card.addEventListener('click',()=>routeToItem(key));
               card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();routeToItem(key)}});
+              const findLabel=document.createElement('span');
+              findLabel.className='route-find-label';
+              findLabel.textContent='Найти →';
+              card.appendChild(findLabel);
               }
               
               const originalOpenInventory=openInventory;
@@ -228,7 +232,7 @@ jobs:
               });
               cataloguePane.appendChild(catalogue);
               layout.append(ownedPane,cataloguePane);
-              modal.insertBefore(layout,stateLabel);
+              stateLabel.parentElement.insertBefore(layout,stateLabel);
               };
               
               ensureRouteHud();
@@ -242,6 +246,9 @@ jobs:
               '.inventory-grid .item,.catalog-item{min-width:0;padding:9px;gap:7px}',
               '.resource-route-card{cursor:pointer;transition:border-color .15s,background .15s}',
               '.resource-route-card:hover,.resource-route-card:focus-visible{outline:none;border-color:#c5e39b;background:#b6d99520}',
+              '.route-find-label{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;padding:5px 9px;border-radius:8px;background:#b8d899;color:#18372d;font-size:10px;font-weight:900;white-space:nowrap;pointer-events:none}',
+              '.inventory-grid .item{display:flex;align-items:center;text-align:left;width:100%}',
+              '.catalog-item{display:flex;align-items:center;text-align:left;width:100%;color:inherit}',
               '.catalog-copy{min-width:0;display:block}',
               '.catalog-copy b{overflow-wrap:anywhere}',
               '.resource-route-hud{position:fixed;z-index:7;top:78px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 11px 8px 14px;border:1px solid #d5e7ae88;border-radius:13px;background:#102b27ee;color:#f5f4e7;box-shadow:0 8px 24px #00141477;font:700 11px system-ui;pointer-events:auto}',
